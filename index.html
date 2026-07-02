@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>펌웨어 장애 분석 · 유사 사례 검색</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <h1>펌웨어 장애 분석 · 유사 사례 검색</h1>
+      <p>장애 접수 내용과 로그를 입력하면 유형 분류, 유사 사례, 원인·조치 후보를 자동으로 제시합니다. (오프라인 동작)</p>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <span>장애 정보 입력</span>
+          <span class="step-badge">1단계</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="reportText">장애 접수 내용</label>
+            <textarea
+              id="reportText"
+              placeholder="예) 강남역 3번 출구 카드리더기 EQ-10001 결제 시 통신 오류. 고객 결제 실패 다수 접수."
+            ></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="equipmentType">장비 종류</label>
+              <select id="equipmentType">
+                <option value="">선택</option>
+                <option value="카드리더기 A형">카드리더기 A형</option>
+                <option value="카드리더기 B형">카드리더기 B형</option>
+                <option value="PIN패드">PIN패드</option>
+                <option value="통합결제단말기">통합결제단말기</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="equipmentNo">장비 번호</label>
+              <input type="text" id="equipmentNo" placeholder="EQ-10001" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="location">설치 장소</label>
+              <input type="text" id="location" placeholder="강남역 3번 출구" />
+            </div>
+            <div class="field">
+              <label for="firmwareVersion">펌웨어 버전</label>
+              <input type="text" id="firmwareVersion" placeholder="v2.3.1" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="symptom">발생 증상</label>
+            <textarea id="symptom" rows="3" placeholder="결제 시 통신 타임아웃, 호스트 응답 없음"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="logMessage">로그 메시지</label>
+            <textarea
+              id="logMessage"
+              class="log-area"
+              placeholder="ERR_COMM_TIMEOUT 0x0A3F | host no response after 5s"
+            ></textarea>
+            <div class="chip-row" id="errorChips">
+              <span class="hint">로그에서 에러 코드가 추출되면 여기에 표시됩니다.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="priorActions">기존 조치 이력</label>
+            <textarea id="priorActions" rows="2" placeholder="단말 재시작 1회 시도, 증상 동일"></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnAnalyze">분석 실행</button>
+            <button type="button" class="btn-secondary" id="btnLoadSample">샘플 불러오기</button>
+            <button type="button" class="btn-secondary" id="btnClear">입력 지우기</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span>장애 이력 데이터</span>
+          <span class="step-badge">데이터</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="historyFile">CSV 파일 업로드</label>
+            <input type="file" id="historyFile" accept=".csv,text/csv" />
+            <p class="hint">UTF-8 CSV · 필수 컬럼: case_id, equipment_type, symptom, log_message, fault_type, root_cause, action_taken</p>
+          </div>
+          <p class="file-info" id="historyInfo">데이터 로드 중...</p>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary" id="btnReloadData">기본 데이터 다시 로드</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel layout-full">
+        <div class="panel-head">
+          <span>분석 결과</span>
+          <span class="step-badge">2단계</span>
+        </div>
+        <div class="panel-body">
+          <div class="empty" id="resultEmpty">장애 정보를 입력한 뒤 「분석 실행」을 누르세요.</div>
+
+          <div id="resultContent" style="display: none">
+            <div class="result-grid">
+              <div class="classification-card">
+                <p class="subsection-title">장애 유형 자동 분류</p>
+                <p class="primary-type" id="primaryType">-</p>
+                <p class="hint">신뢰도 <span id="confidenceText">0%</span></p>
+                <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill" style="width: 0%"></div></div>
+                <p class="hint" id="classificationReasons"></p>
+
+                <p class="subsection-title">분류 후보</p>
+                <ul class="candidate-list" id="candidateList"></ul>
+
+                <p class="subsection-title">예상 원인 후보</p>
+                <ul class="cause-list" id="causeList"></ul>
+
+                <p class="subsection-title">추천 조치</p>
+                <ul class="action-list" id="actionList"></ul>
+              </div>
+
+              <div>
+                <p class="subsection-title">유사 과거 사례</p>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>사례ID</th>
+                        <th>유사도</th>
+                        <th>발생일</th>
+                        <th>장비</th>
+                        <th>증상</th>
+                        <th>유형</th>
+                        <th>원인</th>
+                        <th>조치</th>
+                      </tr>
+                    </thead>
+                    <tbody id="similarTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <p class="subsection-title">분석 요약 보고서</p>
+            <div class="report-preview" id="reportPreview"></div>
+
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="btnDownloadTxt" disabled>TXT 저장</button>
+              <button type="button" class="btn-secondary" id="btnDownloadHtml" disabled>HTML 저장</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/parser.js"></script>
+    <script src="js/similarity.js"></script>
+    <script src="js/classifier.js"></script>
+    <script src="js/data-loader.js"></script>
+    <script src="js/report.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

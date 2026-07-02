@@ -1,0 +1,38 @@
+{
+  "faultTypes": [
+    "통신 장애",
+    "결제·인증 장애",
+    "디스플레이·UI 장애",
+    "전원·하드웨어 장애",
+    "펌웨어·업데이트 장애",
+    "설정·환경 장애",
+    "기타 / 미분류"
+  ],
+  "keywords": {
+    "통신 장애": [
+      "timeout", "타임아웃", "comm", "통신", "rs232", "usb", "serial", "handshake",
+      "연결실패", "연결 실패", "disconnect", "ping", "네트워크", "lan", "케이블",
+      "err_comm", "no response", "응답없음", "응답 없음", "0x0a3f"
+    ],
+    "결제·인증 장애": [
+      "emv", "ic", "msr", "카드", "결제", "인증", "암호화", "pin", "chip",
+      "decline", "거절", "승인실패", "승인 실패", "err_pay", "crypt", "키교환"
+    ],
+    "디스플레이·UI 장애": [
+      "화면", "display", "lcd", "터치", "touch", "멈춤", "freeze", "깨짐",
+      "블랙", "흰화면", "ui", "버튼", "응답없음", "hang"
+    ],
+    "전원·하드웨어 장애": [
+      "전원", "power", "재부팅", "reboot", "boot", "센서", "sensor", "하드웨어",
+      "과열", "fan", "배터리", "battery", "short", "눌림", "기계"
+    ],
+    "펌웨어·업데이트 장애": [
+      "firmware", "펌웨어", "update", "ota", "upgrade", "버전", "version",
+      "checksum", "무결성", "flash", "다운그레이드", "패치"
+    ],
+    "설정·환경 장애": [
+      "설정", "config", "parameter", "파라미터", "환경", "온도", "습도",
+      "ip", "port", "tid", "mid", "초기화", "reset config"
+    ]
+  }
+}
